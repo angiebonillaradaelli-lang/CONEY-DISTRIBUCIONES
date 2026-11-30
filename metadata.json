@@ -1,0 +1,6 @@
+{
+  "name": "Jugueterías Coney — Gestión Comercial",
+  "description": "Aplicativo comercial al por mayor y menor para Jugueterías Coney (Chiclayo): plan de promociones, cronograma de campañas, seguimiento y categorización de clientes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

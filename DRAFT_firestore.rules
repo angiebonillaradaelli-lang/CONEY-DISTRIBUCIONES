@@ -1,0 +1,323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Phase 3: Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasValidUserParent(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'wspTemplate', 'webhookUrl', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'wspTemplate', 'webhookUrl', 'seeded', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.wspTemplate is string && data.wspTemplate.size() <= 1000
+        && data.webhookUrl is string && data.webhookUrl.size() <= 500
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data, userId, clientId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'contactPerson', 'docType', 'docNumber',
+          'phone', 'cityDistrict', 'channel', 'category', 'totalPurchasedPEN',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'contactPerson', 'docType', 'docNumber',
+          'phone', 'cityDistrict', 'channel', 'category', 'totalPurchasedPEN',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == clientId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.contactPerson is string && data.contactPerson.size() <= 120
+        && data.docType in ['RUC', 'DNI']
+        && data.docNumber is string && data.docNumber.size() <= 32
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 24
+        && data.cityDistrict is string && data.cityDistrict.size() <= 120
+        && data.channel in ['mayorista', 'minorista']
+        && data.category is string && data.category.size() <= 80
+        && data.totalPurchasedPEN is number && data.totalPurchasedPEN >= 0 && data.totalPurchasedPEN <= 100000000
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromotion(data, userId, promoId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'code', 'title', 'description', 'channel',
+          'discountPct', 'minUnits', 'startDate', 'endDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'code', 'title', 'description', 'channel',
+          'discountPct', 'minUnits', 'startDate', 'endDate', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == promoId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() <= 1000
+        && data.channel in ['mayorista', 'minorista', 'ambos']
+        && data.discountPct is number && data.discountPct >= 0 && data.discountPct <= 100
+        && data.minUnits is number && data.minUnits >= 1 && data.minUnits <= 1000000
+        && isValidIsoDate(data.startDate)
+        && isValidIsoDate(data.endDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFollowUp(data, userId, followUpId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'clientId', 'contactMethod', 'stage',
+          'contactCount', 'lastContactDate', 'nextContactDate',
+          'assignedTo', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'clientId', 'promotionId', 'contactMethod', 'stage',
+          'contactCount', 'lastContactDate', 'nextContactDate',
+          'assignedTo', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == followUpId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.clientId is string && isValidId(data.clientId)
+        && (!('promotionId' in data) || (data.promotionId is string && data.promotionId.size() <= 128))
+        && data.contactMethod in ['WhatsApp', 'Llamada', 'Visita en Tienda', 'Correo']
+        && data.stage in ['Por Contactar', 'Contactado', 'Cotización Enviada', 'En Negociación', 'Pedido Cerrado']
+        && data.contactCount is number && data.contactCount >= 0 && data.contactCount <= 10000
+        && isValidIsoDate(data.lastContactDate)
+        && isValidIsoDate(data.nextContactDate)
+        && data.assignedTo is string && data.assignedTo.size() <= 100
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlert(data, userId, alertId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'clientId', 'promotionId', 'reason',
+          'status', 'scheduledDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'clientId', 'promotionId', 'reason',
+          'customMessage', 'status', 'scheduledDate', 'sentAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == alertId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.clientId is string && isValidId(data.clientId)
+        && data.promotionId is string && isValidId(data.promotionId)
+        && data.reason is string && data.reason.size() <= 240
+        && (!('customMessage' in data) || (data.customMessage is string && data.customMessage.size() <= 1200))
+        && data.status in ['Pendiente', 'Enviada']
+        && isValidIsoDate(data.scheduledDate)
+        && (!('sentAt' in data) || (data.sentAt is string && data.sentAt.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(settingId)
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidUserParent(userId);
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(settingId)
+          && isValidWorkspaceSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['wspTemplate', 'webhookUrl', 'seeded', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /clients/{clientId} {
+        allow get: if isOwner(userId) && isValidId(clientId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(clientId)
+          && isValidClient(incoming(), userId, clientId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidUserParent(userId);
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(clientId)
+          && isValidClient(incoming(), userId, clientId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'contactPerson', 'docType', 'docNumber', 'phone',
+            'cityDistrict', 'channel', 'category', 'totalPurchasedPEN',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(clientId);
+      }
+
+      match /promotions/{promotionId} {
+        allow get: if isOwner(userId) && isValidId(promotionId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(promotionId)
+          && isValidPromotion(incoming(), userId, promotionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidUserParent(userId);
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(promotionId)
+          && isValidPromotion(incoming(), userId, promotionId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'title', 'description', 'channel', 'discountPct',
+            'minUnits', 'startDate', 'endDate', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(promotionId);
+      }
+
+      match /followUps/{followUpId} {
+        allow get: if isOwner(userId) && isValidId(followUpId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(followUpId)
+          && isValidFollowUp(incoming(), userId, followUpId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidUserParent(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/clients/$(incoming().clientId));
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(followUpId)
+          && isValidFollowUp(incoming(), userId, followUpId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Log Contact Touch
+            (incoming().contactCount == existing().contactCount + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['contactCount', 'lastContactDate', 'stage', 'updatedAt'])) ||
+            // Action: Edit Follow-Up Fields
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+              'clientId', 'promotionId', 'contactMethod', 'stage',
+              'contactCount', 'lastContactDate', 'nextContactDate',
+              'assignedTo', 'notes', 'updatedAt'
+            ]))
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(followUpId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(alertId)
+          && isValidAlert(incoming(), userId, alertId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidUserParent(userId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/clients/$(incoming().clientId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/promotions/$(incoming().promotionId));
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(alertId)
+          && isValidAlert(incoming(), userId, alertId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Mark Alert Sent
+            (incoming().status == 'Enviada'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sentAt', 'updatedAt'])) ||
+            // Action: Revert Alert to Pending
+            (incoming().status == 'Pendiente'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sentAt', 'updatedAt'])) ||
+            // Action: Edit Alert Details
+            (incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'customMessage', 'scheduledDate', 'updatedAt']))
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

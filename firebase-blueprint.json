@@ -1,0 +1,409 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace manager profile for Jugueterías Coney.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the store manager or operator.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Per-user WhatsApp message template, webhook URL, and initial seed flag.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wspTemplate": {
+          "type": "string",
+          "description": "Editable WhatsApp template with placeholders.",
+          "maxLength": 1000
+        },
+        "webhookUrl": {
+          "type": "string",
+          "description": "Optional webhook endpoint URL for automated WSP dispatch.",
+          "maxLength": 500
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial demo records have been provisioned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "wspTemplate", "webhookUrl", "seeded", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Wholesale or retail customer in Jugueterías Coney portfolio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "contactPerson": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["RUC", "DNI"]
+        },
+        "docNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24
+        },
+        "cityDistrict": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["mayorista", "minorista"]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "totalPurchasedPEN": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "contactPerson",
+        "docType",
+        "docNumber",
+        "phone",
+        "cityDistrict",
+        "channel",
+        "category",
+        "totalPurchasedPEN",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Commercial promotion campaign with editable start/end dates and discount rules.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["mayorista", "minorista", "ambos"]
+        },
+        "discountPct": {
+          "type": "number"
+        },
+        "minUnits": {
+          "type": "number"
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "code",
+        "title",
+        "description",
+        "channel",
+        "discountPct",
+        "minUnits",
+        "startDate",
+        "endDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientFollowUp": {
+      "title": "ClientFollowUp",
+      "description": "Commercial contact tracking record linked to a client and optional promotion.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "promotionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contactMethod": {
+          "type": "string",
+          "enum": ["WhatsApp", "Llamada", "Visita en Tienda", "Correo"]
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Por Contactar",
+            "Contactado",
+            "Cotización Enviada",
+            "En Negociación",
+            "Pedido Cerrado"
+          ]
+        },
+        "contactCount": {
+          "type": "number"
+        },
+        "lastContactDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "nextContactDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "assignedTo": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "clientId",
+        "contactMethod",
+        "stage",
+        "contactCount",
+        "lastContactDate",
+        "nextContactDate",
+        "assignedTo",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WhatsAppAlert": {
+      "title": "WhatsAppAlert",
+      "description": "Scheduled or sent WhatsApp alert linking a client to a promotion.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "promotionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "customMessage": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pendiente", "Enviada"]
+        },
+        "scheduledDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sentAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "clientId",
+        "promotionId",
+        "reason",
+        "status",
+        "scheduledDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner profile document acting as the Master Gate parent for all commercial subcollections."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace configuration document (template, webhook, seed state)."
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Customer portfolio records (PII isolated per owner)."
+    },
+    "/users/{userId}/promotions/{promotionId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Commercial promotions with editable start and end dates."
+    },
+    "/users/{userId}/followUps/{followUpId}": {
+      "schema": { "$ref": "#/entities/ClientFollowUp" },
+      "description": "Sales follow-up tracking entries linked to existing clients."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/WhatsAppAlert" },
+      "description": "WhatsApp alert queue linking existing clients and promotions."
+    }
+  }
+}
